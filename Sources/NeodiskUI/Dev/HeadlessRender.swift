@@ -88,8 +88,8 @@ public enum HeadlessRender {
                 // NEODISK_RENDER_HIGHLIGHT_KIND=<kindID> (e.g. "swift") exercises highlight dimming.
                 let highlight = environment["NEODISK_RENDER_HIGHLIGHT_KIND"]
                     .map { TreemapHighlight.kind($0) }
-                // NEODISK_RENDER_CLOUD_ONLY=0 turns cloud-only weighting off; on by default like the app's toggle.
-                let includingCloudOnly = environment["NEODISK_RENDER_CLOUD_ONLY"] != "0"
+                // NEODISK_RENDER_CLOUD_ONLY=1 turns cloud-only weighting on; off by default like the app's toggle.
+                let includingCloudOnly = environment["NEODISK_RENDER_CLOUD_ONLY"] == "1"
                 // NEODISK_RENDER_STYLE=flat renders the flat style instead of cushion.
                 let style = environment["NEODISK_RENDER_STYLE"]
                     .flatMap(TreemapStyle.init(rawValue:)) ?? .cushion

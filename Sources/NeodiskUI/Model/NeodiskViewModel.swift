@@ -258,7 +258,7 @@ final class NeodiskViewModel {
 
     /// Mirror of the persisted cloud-only toggle, synced by bindPreferences
     /// so observation fires when it flips (same pattern as free space).
-    var showCloudOnlyFilesPreferred = true
+    var showCloudOnlyFilesPreferred = false
     /// Whether the displayed snapshot contains any cloud-only (dataless)
     /// bytes — gates the toolbar toggle, which is otherwise a no-op.
     var snapshotHasCloudItems: Bool {

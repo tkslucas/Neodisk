@@ -55,8 +55,9 @@ final class AppPreferences: ObservableObject {
     @AppStorage("includeHiddenFiles") var includeHiddenFiles = true
     @AppStorage("autoSummarizeDirectories") var autoSummarizeDirectories = true
     @AppStorage("includeCloudStorage") var includeCloudStorage = true
-    /// Display only: weights dataless files by cloud size instead of their ~0 on-disk size.
-    @AppStorage("showCloudOnlyFiles") var showCloudOnlyFiles = true
+    /// Display only: weights dataless files by cloud size instead of their ~0 on-disk size. Off by default, so
+    /// sizes are what the disk holds.
+    @AppStorage("showCloudOnlyFiles") var showCloudOnlyFiles = false
     @AppStorage("showFreeSpace") var showFreeSpace = false
     /// Off: Neodisk only looks, as before Cleanup existed.
     @AppStorage("allowsMovingToTrash") var allowsMovingToTrash = true
@@ -126,7 +127,7 @@ final class AppPreferences: ObservableObject {
             wrappedValue: true, "autoSummarizeDirectories", store: defaults
         )
         _includeCloudStorage = AppStorage(wrappedValue: true, "includeCloudStorage", store: defaults)
-        _showCloudOnlyFiles = AppStorage(wrappedValue: true, "showCloudOnlyFiles", store: defaults)
+        _showCloudOnlyFiles = AppStorage(wrappedValue: false, "showCloudOnlyFiles", store: defaults)
         _showFreeSpace = AppStorage(wrappedValue: false, "showFreeSpace", store: defaults)
         _allowsMovingToTrash = AppStorage(wrappedValue: true, "allowsMovingToTrash", store: defaults)
         _vizPaletteID = AppStorage(
@@ -329,7 +330,7 @@ final class AppPreferences: ObservableObject {
         includeHiddenFiles = true
         autoSummarizeDirectories = true
         includeCloudStorage = true
-        showCloudOnlyFiles = true
+        showCloudOnlyFiles = false
         showFreeSpace = false
         allowsMovingToTrash = true
         vizPaletteID = VizPalette.standard.id

@@ -368,6 +368,8 @@
 "%@ · Cloud-only" = "%@ · 仅云端";
 "%@ (%@ purgeable)" = "%@（可清除 %@）";
 "%@ on this Mac · %@ cloud-only" = "%@ 本 Mac · %@ 仅云端";
+"%@ on this Mac" = "%@ 本 Mac";
+"%@ cloud-only" = "%@ 仅云端";
 "Cloud storage" = "云存储";
 "On this Mac" = "本 Mac";
 "Cloud-only" = "仅云端";

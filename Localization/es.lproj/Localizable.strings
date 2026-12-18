@@ -369,6 +369,8 @@
 "%@ · Cloud-only" = "%@ · Solo en la nube";
 "%@ (%@ purgeable)" = "%@ (%@ purgable)";
 "%@ on this Mac · %@ cloud-only" = "%@ en este Mac · %@ solo en la nube";
+"%@ on this Mac" = "%@ en este Mac";
+"%@ cloud-only" = "%@ solo en la nube";
 "Cloud storage" = "Almacenamiento en la nube";
 "On this Mac" = "En este Mac";
 "Cloud-only" = "Solo en la nube";

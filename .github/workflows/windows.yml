@@ -22,6 +22,20 @@ jobs:
           swift-version: swift-6.4.2-release
           swift-build: 6.4.2-RELEASE
 
+      # The image's newest C++ tools can be too new for the Clang inside Swift: the 14.52 headers refuse anything
+      # before Clang 22. SwiftPM takes the newest ones installed, whatever vcvars or Visual Studio's default say,
+      # so leave only Visual Studio 2022's in place.
+      - name: Use Visual Studio 2022's C++ tools
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
+          $installed = Get-ChildItem "$vs\VC\Tools\MSVC" -Directory
+          $tools = $installed | Where-Object Name -like '14.44.*' | Select-Object -Last 1
+          if (-not $tools) { Write-Output "::error::No 14.44 C++ tools, only $($installed.Name)"; exit 1 }
+          New-Item "$vs\VC\Tools\MSVC-unused" -ItemType Directory | Out-Null
+          $installed | Where-Object Name -ne $tools.Name | Move-Item -Destination "$vs\VC\Tools\MSVC-unused"
+          Set-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" $tools.Name
+          Write-Output "Using $($tools.Name)"
+
       - name: Build
         run: swift build --build-tests
 

@@ -718,7 +718,7 @@ import NeodiskKit
         #expect(abs(span(cloudOn) - .pi) < 0.0001)
 
         // The dataless bit rides the segment in both modes (it drives the
-        // hatched fill); the local file never carries it.
+        // cloud pattern); the local file never carries it.
         #expect(cloudOn.isDataless)
         #expect(cloudOff.isDataless)
         #expect(!localOn.isDataless)

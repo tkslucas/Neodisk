@@ -18,7 +18,7 @@ nonisolated struct VolumeBarData: Equatable, Sendable {
         /// Overrides the rgb-derived fill — the cloud bar uses the dynamic
         /// accent color, which has no fixed rgb.
         var explicitColor: Color?
-        /// Cloud-only segments wear the shared dataless hatch.
+        /// Cloud-only segments wear the dataless stripes.
         var isHatched = false
 
         var color: Color {

@@ -403,7 +403,7 @@ package struct TreemapScene: Sendable {
                             }
                             if !lit { aggregateRGB = dimmedRGB(aggregateRGB) }
                         }
-                        // Hatch only when every merged node is cloud-only; a mix stays plain.
+                        // Clouds only when every merged node is cloud-only; a mix stays plain.
                         let aggregateDataless = includingCloudOnly
                             && tail.allSatisfy { $0.allocatedSize == 0 }
                         if aggregateDataless { aggregateRGB = datalessRGB(aggregateRGB) }
@@ -463,7 +463,7 @@ package struct TreemapScene: Sendable {
             if let highlight, !matches(node, highlight: highlight, colorMode: colorMode, catalog: catalog) {
                 rgb = dimmedRGB(rgb)
             }
-            // Hatch a cell whose weight is entirely cloud-only: a dataless
+            // Clouds over a cell whose weight is entirely cloud-only: a dataless
             // file, or an undivided directory holding nothing but cloud bytes.
             let isDataless = includingCloudOnly
                 && (node.isDataless

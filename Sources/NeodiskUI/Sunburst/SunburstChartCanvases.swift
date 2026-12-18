@@ -13,8 +13,8 @@ struct SunburstBaseCanvas: View, Equatable {
 
     var body: some View {
         Canvas { context, size in
-            // Cloud-only arcs collect into one region so the hatch pass
-            // clips and strokes once, not per arc.
+            // Cloud-only arcs collect into one region so the clouds
+            // clip and fill once, not per arc.
             var datalessRegion = Path()
             for segment in segments {
                 let path = SunburstRenderer.path(for: segment, in: size)
@@ -26,7 +26,7 @@ struct SunburstBaseCanvas: View, Equatable {
                 }
             }
             if !datalessRegion.isEmpty {
-                SunburstDatalessHatch(size: size).draw(over: datalessRegion, in: context)
+                SunburstCloudBrush.draw(over: datalessRegion, in: context)
             }
         }
     }

@@ -17,10 +17,11 @@ public enum CushionTreemapRenderer {
     private nonisolated static let ambient = 0.14
     private nonisolated static let diffuse = 0.86
 
-    /// Diagonal hatch for cloud-only cells, modulated symmetrically about the fill so stripes show on light
-    /// and dark fills without shifting hue.
-    private nonisolated static let hatchStripePeriod = 4
-    private nonisolated static let hatchContrast = 0.14
+    /// Cloud-only cells dim a little under the cloud pattern. A cloud closes part of the gap to a bright shade,
+    /// so it shows on a cushion's dark side as well as its lit one, in the cell's own hue.
+    private nonisolated static let cloudBackdrop = 0.94
+    private nonisolated static let cloudShade = 1.25
+    private nonisolated static let cloudOpacity = 0.45
 
     /// RGBA8 premultipliedLast packed little-endian, alpha always 255, row stride `width * 4`, covering
     /// `bounds` at `scale`. Canvas callers blit it straight into ImageData.
@@ -83,12 +84,14 @@ public enum CushionTreemapRenderer {
         bytesPerRow: Int
     ) {
         nonisolated(unsafe) let base = base
+        let clouds = cells.contains(where: \.isDataless) ? CloudPattern(scale: scale) : nil
         TreemapRasterTarget.forEachRowBand(height: height) { rows in
             for cell in cells {
                 rasterize(
                     cell: cell,
                     origin: origin,
                     scale: scale,
+                    clouds: cell.isDataless ? clouds : nil,
                     rows: rows,
                     into: base,
                     width: width,
@@ -102,6 +105,7 @@ public enum CushionTreemapRenderer {
         cell: TreemapCell,
         origin: CGPoint,
         scale: Double,
+        clouds: CloudPattern?,
         rows: Range<Int>,
         into base: UnsafeMutablePointer<UInt8>,
         width: Int,
@@ -121,8 +125,6 @@ public enum CushionTreemapRenderer {
         let r = Double(cell.rgb.x)
         let g = Double(cell.rgb.y)
         let b = Double(cell.rgb.z)
-        // A per-cell branch keeps the stripe math off the hot path for on-disk cells.
-        let hatch = cell.isDataless
 
         // Every vector expression mirrors the scalar tail's operation tree exactly, so both paths agree
         // bit-for-bit.
@@ -144,10 +146,12 @@ public enum CushionTreemapRenderer {
         let scale255V = SIMD8<Double>(repeating: 255)
         let zeroV = SIMD8<Double>()
         let alphaV = SIMD8<UInt32>(repeating: 255 &<< 24)
-        let twoV = SIMD8<Double>(repeating: 2)
-        let hatchPeriodV = SIMD8<Double>(repeating: Double(hatchStripePeriod))
-        let hatchHighV = SIMD8<Double>(repeating: 1 + hatchContrast)
-        let hatchSpanV = SIMD8<Double>(repeating: 2 * hatchContrast)
+        // What full coverage adds to a shade: `cloudLift - shade * cloudFade`.
+        let cloudLift = cloudShade * cloudOpacity
+        let cloudFade = cloudBackdrop - (1 - cloudOpacity)
+        let cloudLiftV = SIMD8<Double>(repeating: cloudLift)
+        let cloudFadeV = SIMD8<Double>(repeating: cloudFade)
+        let cloudBackdropV = SIMD8<Double>(repeating: cloudBackdrop)
 
         for py in y0..<y1 {
             // Sample the surface at the pixel center, in view coordinates.
@@ -157,7 +161,6 @@ public enum CushionTreemapRenderer {
             // every lane, matching the scalar `gy * gy` / `gy * light.y`.
             let gySquaredV = SIMD8<Double>(repeating: gy * gy)
             let gyLightYV = SIMD8<Double>(repeating: gy * light.y)
-            let hatchRowV = SIMD8<Double>(repeating: Double(py))
             var offset = py * bytesPerRow + x0 * 4
             var px = x0
 
@@ -170,15 +173,12 @@ public enum CushionTreemapRenderer {
                 // Surface normal is (-gx, -gy, 1) (unnormalized).
                 let normalLength = (gx * gx + gySquaredV + oneV).squareRoot()
                 let dot = (-gx * lightXV - gyLightYV + lightZV) / normalLength
-                // sqrt encodes the linear-light shade for the sRGB buffer; the hatch modulates the encoded
-                // value so its contrast is independent of gamma.
+                // sqrt encodes the linear-light shade for the sRGB buffer; the clouds blend in the encoded
+                // value so their contrast is independent of gamma.
                 var shade = (ambientV + diffuseV * pointwiseMax(zeroV, dot)).squareRoot()
-                if hatch {
-                    // Pixel indices are exact in double range, so this matches the scalar tail's integer math
-                    // and leaves no seam at the body boundary.
-                    let stripe = floorV((pxV + hatchRowV) / hatchPeriodV)
-                    let parity = stripe - twoV * floorV(stripe * halfV)
-                    shade = shade * (hatchHighV - hatchSpanV * parity)
+                if let clouds {
+                    let cover = clouds.coverage8(x: px, y: py)
+                    shade = shade * cloudBackdropV + cover * (cloudLiftV - shade * cloudFadeV)
                 }
 
                 // Clamp to [0, 255] and truncate toward zero, exactly like the
@@ -204,9 +204,9 @@ public enum CushionTreemapRenderer {
                 let normalLength = (gx * gx + gy * gy + 1).squareRoot()
                 let dot = (-gx * light.x - gy * light.y + light.z) / normalLength
                 var shade = (ambient + diffuse * max(0, dot)).squareRoot()
-                if hatch {
-                    let parity = ((px + py) / hatchStripePeriod) & 1
-                    shade *= (1 + hatchContrast) - (2 * hatchContrast) * Double(parity)
+                if let clouds {
+                    let cover = clouds.coverage(x: px, y: py)
+                    shade = shade * cloudBackdrop + cover * (cloudLift - shade * cloudFade)
                 }
 
                 base[offset] = UInt8(min(255, max(0, r * shade * 255)))
@@ -227,13 +227,6 @@ public enum CushionTreemapRenderer {
         let floored = rounded.replacing(with: rounded - 1, where: rounded .> d)
         let bits = unsafeBitCast(floored + magic, to: SIMD8<UInt64>.self)
         return SIMD8<UInt32>(truncatingIfNeeded: bits)
-    }
-
-    /// Per-lane `floor` below 2^52 via the same 2^52 round-trip as `truncateToU32`.
-    private nonisolated static func floorV(_ d: SIMD8<Double>) -> SIMD8<Double> {
-        let magic = SIMD8<Double>(repeating: 0x1.0p52)
-        let rounded = (d + magic) - magic
-        return rounded.replacing(with: rounded - 1, where: rounded .> d)
     }
 
     private nonisolated static func normalized(_ v: SIMD3<Double>) -> SIMD3<Double> {

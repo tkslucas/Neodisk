@@ -90,22 +90,19 @@ import TreemapKit
         #expect(inHeader.b == 255 && inHeader.g == 0)
     }
 
-    @Test func datalessCellsGetHatchBands() throws {
+    @Test func datalessCellsGetClouds() throws {
         let bounds = CGRect(x: 0, y: 0, width: 64, height: 64)
         let cells = [cell("a", bounds, rgb: SIMD3(0.5, 0.5, 0.5), isDataless: true)]
         let raster = try #require(
             FlatTreemapRenderer.rasterizeRGBA(cells: cells, bounds: bounds, scale: 1)
         )
 
-        // Along a row the diagonal bands alternate: collect the distinct
-        // red values away from the border and expect exactly two shades.
-        var shades = Set<UInt8>()
-        for x in 4..<60 {
-            shades.insert(pixel(raster, x: x, y: 32).r)
-        }
-        #expect(shades.count == 2)
-        let sorted = shades.sorted()
-        #expect(sorted[1] - sorted[0] > 20)
+        // Centers sit half a column in on even rows and on the column line on odd ones, 13 points apart.
+        let cloud = pixel(raster, x: 33, y: 6).r
+        let backdrop = pixel(raster, x: 22, y: 6).r
+        #expect(cloud > backdrop + 20)
+        #expect(pixel(raster, x: 22, y: 19).r == cloud)
+        #expect(pixel(raster, x: 33, y: 19).r == backdrop)
     }
 
     #if canImport(CoreGraphics)

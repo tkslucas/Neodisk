@@ -32,7 +32,7 @@ import NeodiskKit
 
     // MARK: - Center
 
-    @Test @MainActor func centerSplitsDiskAndCloudSizesOnlyWithCloudContent() {
+    @Test @MainActor func centerSplitsDiskAndCloudSizesOnlyWithCloudFilesShown() {
         let local = makeTestFileNode(id: "/root/local", name: "local", size: 2_000)
         let remote = FileNodeRecord(
             id: "/root/remote", url: URL(filePath: "/root/remote"), name: "remote", isDirectory: false,
@@ -42,9 +42,10 @@ import NeodiskKit
         )
         let onDisk = NeodiskFormatters.size(2_000)
         let plain = makeTestDirectoryNode(id: "/root", name: "root", children: [local])
-        #expect(SunburstCenterSize.lines(for: plain) == [onDisk])
+        #expect(SunburstCenterSize.lines(for: plain, includeCloudOnly: true) == [onDisk])
         let mixed = makeTestDirectoryNode(id: "/root", name: "root", children: [local, remote])
-        #expect(SunburstCenterSize.lines(for: mixed) == [
+        #expect(SunburstCenterSize.lines(for: mixed, includeCloudOnly: false) == [onDisk])
+        #expect(SunburstCenterSize.lines(for: mixed, includeCloudOnly: true) == [
             "\(onDisk) on this Mac", "\(NeodiskFormatters.size(5_000_000)) cloud-only",
         ])
     }

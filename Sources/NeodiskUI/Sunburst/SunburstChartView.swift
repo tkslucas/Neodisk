@@ -247,7 +247,7 @@ struct SunburstChartView: View {
                             .neoFont(.headline)
                             .truncationMode(.middle)
                             .minimumScaleFactor(0.8)
-                        SunburstCenterSize(folder: centerFolder)
+                        SunburstCenterSize(folder: centerFolder, includeCloudOnly: includeCloudOnly)
                     }
                     .lineLimit(1)
                     .frame(width: centerAffordanceSize(in: chartFrame) * 0.9)
@@ -506,7 +506,8 @@ struct SunburstChartView: View {
     // MARK: - Accessibility
 
     private var accessibilityValue: String {
-        ([rootNode.name] + SunburstCenterSize.lines(for: rootNode)).joined(separator: ", ")
+        ([rootNode.name] + SunburstCenterSize.lines(for: rootNode, includeCloudOnly: includeCloudOnly))
+            .joined(separator: ", ")
     }
 
     private var accessibilityHint: LocalizedStringKey {

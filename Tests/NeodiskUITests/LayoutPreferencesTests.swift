@@ -33,6 +33,16 @@ import NeodiskAppModel
         #expect(AppPreferences(defaults: defaults).outlineColumns.isStandard)
     }
 
+    @Test func cloudOnlyFilesAreHiddenUntilTurnedOn() throws {
+        let (_, preferences, defaults, suite) = try makePreferencesModel()
+        defer { removeTestDefaultsSuite(defaults, named: suite) }
+        #expect(!preferences.showCloudOnlyFiles)
+        preferences.showCloudOnlyFiles = true
+        #expect(AppPreferences(defaults: defaults).showCloudOnlyFiles)
+        preferences.restoreDefaults()
+        #expect(!AppPreferences(defaults: defaults).showCloudOnlyFiles)
+    }
+
     /// Settings' reset while the table is on screen: rearranging it to match mustn't store the half-done orders
     /// each column move reports.
     @Test func bottomTableFollowsAResetWithoutStoringItsSteps() throws {

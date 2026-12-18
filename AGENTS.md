@@ -27,7 +27,7 @@ The most used ones; the rest live in `Sources/NeodiskUI/Dev/`.
 - `NEODISK_AUTOSCAN=<path>`: scan on launch. `NEODISK_AUTOREVEAL=<path>`: then select and reveal that node.
 - `NEODISK_UI_SNAPSHOT=<out.png>`: offscreen whole-window capture; runs as an accessory, never on screen.
 - `Neodisk --render-png <scan-path> <out.png> [scale fx fy]`: headless treemap render
-  (`NEODISK_RENDER_COLOR_MODE`, `NEODISK_RENDER_PALETTE`, `NEODISK_RENDER_STYLE`, `NEODISK_RENDER_CLOUD_ONLY=0`).
+  (`NEODISK_RENDER_COLOR_MODE`, `NEODISK_RENDER_PALETTE`, `NEODISK_RENDER_STYLE`, `NEODISK_RENDER_CLOUD_ONLY=1`).
 - `NEODISK_ANALYSIS_TAB`, `NEODISK_VIZ_MODE`, `NEODISK_TREEMAP_STYLE`, `NEODISK_OUTLINE_POSITION`,
   `NEODISK_UPDATE_STATE`: force that UI state on launch without persisting it.
 - `NEODISK_FULL_DISK_ACCESS=off` (debug): act as without Full Disk Access (the first-scan offer, the wait status);
@@ -111,7 +111,7 @@ The most used ones; the rest live in `Sources/NeodiskUI/Dev/`.
 - The scan progress bar is always determinate, never moves backward within a session (fallbacks and phase
   changes included) and is full exactly when the scan is done. Quiet phases hold their value under a caption.
   The drifting stripe sheen (`StripedProgressBar`) is the liveness signal: keep it.
-- Cloud-only (dataless) local files, like iCloud Drive's, weigh in the maps only with the toolbar's toggle on.
+- Cloud-only (dataless) local files, like iCloud Drive's, weigh in the maps only with the toolbar's toggle on (off by default).
 
 ## Localization
 

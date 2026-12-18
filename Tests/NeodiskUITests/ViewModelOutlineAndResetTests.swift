@@ -374,6 +374,8 @@ import NeodiskKit
             makeTestSnapshot(target: target, root: root, store: store)
         )
 
+        #expect(!model.showsCloudOnlyFiles)
+        model.showCloudOnlyFilesPreferred = true
         #expect(model.showsCloudOnlyFiles)
         let included = model.outlineRowsSnapshot()
         model.showCloudOnlyFilesPreferred = false

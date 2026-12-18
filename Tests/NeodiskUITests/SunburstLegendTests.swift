@@ -30,6 +30,26 @@ import NeodiskKit
         #expect(rows.allSatisfy { !$0.isDimmed })
     }
 
+    // MARK: - Center
+
+    @Test @MainActor func centerSplitsDiskAndCloudSizesOnlyWithCloudFilesShown() {
+        let local = makeTestFileNode(id: "/root/local", name: "local", size: 2_000)
+        let remote = FileNodeRecord(
+            id: "/root/remote", url: URL(filePath: "/root/remote"), name: "remote", isDirectory: false,
+            isSymbolicLink: false, allocatedSize: 0, logicalSize: 5_000_000, descendantFileCount: 1,
+            lastModified: nil, isPackage: false, isAccessible: true, isSelfAccessible: true, isSynthetic: false,
+            isAutoSummarized: false, isDataless: true
+        )
+        let onDisk = NeodiskFormatters.size(2_000)
+        let plain = makeTestDirectoryNode(id: "/root", name: "root", children: [local])
+        #expect(SunburstCenterSize.lines(for: plain, includeCloudOnly: true) == [onDisk])
+        let mixed = makeTestDirectoryNode(id: "/root", name: "root", children: [local, remote])
+        #expect(SunburstCenterSize.lines(for: mixed, includeCloudOnly: false) == [onDisk])
+        #expect(SunburstCenterSize.lines(for: mixed, includeCloudOnly: true) == [
+            "\(onDisk) on this Mac", "\(NeodiskFormatters.size(5_000_000)) cloud-only",
+        ])
+    }
+
     // MARK: - Aggregate pooling agreement
 
     @Test func pooledChildrenCollapseIntoOneAggregateRowMatchingTheChart() throws {

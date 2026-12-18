@@ -29,10 +29,9 @@ struct SunburstChartView: View {
     /// Whether cloud-only (dataless) bytes count toward arc weights — the
     /// toolbar toggle. Part of the layout identity.
     let includeCloudOnly: Bool
-    /// Name and formatted total size of the displayed folder, shown in the center hole (the hover-preview
-    /// folder while the chart hovers a directory).
-    let centerTitle: String
-    let centerSizeText: String
+    /// The displayed folder, whose name and size the center hole shows (the hover-preview folder while the chart
+    /// hovers a directory).
+    let centerFolder: FileNodeRecord
     let onHoverSegment: (SunburstSegment?) -> Void
     let onClickSegment: (SunburstSegment?) -> Void
     /// A pinch-spread landed on this segment — drill into it (navigation
@@ -244,15 +243,11 @@ struct SunburstChartView: View {
                     // A long name shrinks a little, then truncates, rather than shrinking past legibility; the
                     // size may shrink further, in a very small hole.
                     VStack(spacing: 1) {
-                        Text(verbatim: centerTitle)
+                        Text(verbatim: centerFolder.name.isEmpty ? "/" : centerFolder.name)
                             .neoFont(.headline)
                             .truncationMode(.middle)
                             .minimumScaleFactor(0.8)
-                        Text(verbatim: centerSizeText)
-                            .neoFont(.callout)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .minimumScaleFactor(0.6)
+                        SunburstCenterSize(folder: centerFolder, includeCloudOnly: includeCloudOnly)
                     }
                     .lineLimit(1)
                     .frame(width: centerAffordanceSize(in: chartFrame) * 0.9)
@@ -511,7 +506,8 @@ struct SunburstChartView: View {
     // MARK: - Accessibility
 
     private var accessibilityValue: String {
-        "\(rootNode.name), \(NeodiskFormatters.size(rootNode.allocatedSize))"
+        ([rootNode.name] + SunburstCenterSize.lines(for: rootNode, includeCloudOnly: includeCloudOnly))
+            .joined(separator: ", ")
     }
 
     private var accessibilityHint: LocalizedStringKey {

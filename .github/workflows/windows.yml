@@ -23,14 +23,14 @@ jobs:
           swift-build: 6.4.2-RELEASE
 
       # The image's default C++ tools can be newer than the Clang inside Swift: the 14.52 headers refuse anything
-      # before Clang 22. Clang takes the tools from these variables over the newest ones installed.
+      # before Clang 22. SwiftPM doesn't pass vcvars' variables on, so change the default Clang looks up.
       - name: Use Visual Studio 2022's C++ tools
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -property installationPath
-          $vars = cmd /c "`"$vs\VC\Auxiliary\Build\vcvarsall.bat`" x64 -vcvars_ver=14.44 && set"
-          if ($LASTEXITCODE -ne 0) { $vars; exit 1 }
-          $vars | Select-String '^(VCToolsInstallDir|VCToolsVersion|VCINSTALLDIR|INCLUDE|LIB)=' |
-            ForEach-Object { $_.Line } | Tee-Object -FilePath $env:GITHUB_ENV -Append
+          $tools = Get-ChildItem "$vs\VC\Tools\MSVC" -Directory -Filter '14.44.*' | Select-Object -Last 1
+          if (-not $tools) { Write-Output '::error::The image has no 14.44 C++ tools'; exit 1 }
+          Set-Content "$vs\VC\Auxiliary\Build\Microsoft.VCToolsVersion.default.txt" $tools.Name
+          Write-Output $tools.Name
 
       - name: Build
         run: swift build --build-tests

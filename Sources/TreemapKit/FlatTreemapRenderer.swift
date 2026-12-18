@@ -22,10 +22,10 @@ public enum FlatTreemapRenderer {
     private nonisolated static let displayInsetFraction: CGFloat = 0.12
     private nonisolated static let maxCornerRadius: CGFloat = 5
     private nonisolated static let cornerRadiusFraction: CGFloat = 0.1
-    /// Same diagonal-hatch geometry as the cushion rasterizer, so cloud-only
-    /// cells read identically in both styles.
-    private nonisolated static let hatchStripePeriod = 4
-    private nonisolated static let hatchContrast: Float = 0.14
+    /// The cushion's cloud pattern over a slightly dimmed fill. Flat fills have no shading to lift, so the clouds
+    /// mix toward white.
+    private nonisolated static let cloudBackdrop: Float = 0.92
+    private nonisolated static let cloudOpacity: Float = 0.3
 
     public nonisolated static func rasterizeRGBA(
         cells: [TreemapCell],
@@ -87,12 +87,14 @@ public enum FlatTreemapRenderer {
         bytesPerRow: Int
     ) {
         nonisolated(unsafe) let base = base
+        let clouds = cells.contains(where: \.isDataless) ? CloudPattern(scale: Double(scale)) : nil
         TreemapRasterTarget.forEachRowBand(height: height) { rows in
             for cell in cells {
                 rasterize(
                     cell: cell,
                     origin: origin,
                     scale: scale,
+                    clouds: cell.isDataless ? clouds : nil,
                     rows: rows,
                     into: base,
                     width: width,
@@ -159,6 +161,7 @@ public enum FlatTreemapRenderer {
         cell: TreemapCell,
         origin: CGPoint,
         scale: CGFloat,
+        clouds: CloudPattern?,
         rows: Range<Int>,
         into base: UnsafeMutablePointer<UInt8>,
         width: Int,
@@ -186,11 +189,12 @@ public enum FlatTreemapRenderer {
 
         let fillWord = pack(cell.rgb)
         let borderWord = pack(cell.rgb * borderShade)
-        // Hatch bands modulate the fill symmetrically about its own
-        // brightness, mirroring the cushion hatch's contrast.
-        let hatchBrightWord = pack(cell.rgb * (1 + hatchContrast))
-        let hatchDarkWord = pack(cell.rgb * (1 - hatchContrast))
-        let hatch = cell.isDataless
+        // The fill at each step of cloud coverage.
+        let cloudWords: [UInt32] = clouds == nil ? [] : (0...CloudPattern.levels).map { level in
+            let opacity = cloudOpacity * Float(level) / Float(CloudPattern.levels)
+            let backdrop = cell.rgb * cloudBackdrop
+            return pack(backdrop + (SIMD3(repeating: 1) - backdrop) * opacity)
+        }
 
         // Border thickness in device pixels, clipped so tiny cells stay
         // visible as pure border rather than vanishing.
@@ -202,11 +206,10 @@ public enum FlatTreemapRenderer {
         let radiusD = Double(radius)
         let bandInner = Double(radius - border)
 
-        // The interior word at a pixel: plain fill, or the hatch stripe the
-        // pixel's diagonal lands on.
+        // The interior word at a pixel: plain fill, or the cloud pattern's shade there.
         func interiorWord(_ px: Int, _ py: Int) -> UInt32 {
-            guard hatch else { return fillWord }
-            return ((px + py) / hatchStripePeriod) & 1 == 0 ? hatchBrightWord : hatchDarkWord
+            guard let clouds else { return fillWord }
+            return cloudWords[clouds.level(x: px, y: py)]
         }
 
         // Ring 0 blends over what's beneath, the innermost ring mixes toward the fill, the rest stay solid.
@@ -222,7 +225,7 @@ public enum FlatTreemapRenderer {
                     )
                 }
             } else if ring == border - 1 {
-                if hatch {
+                if clouds != nil {
                     for px in start..<end {
                         fillRun(
                             base, byteOffset: rowStart + px * 4, pixelCount: 1,
@@ -257,20 +260,22 @@ public enum FlatTreemapRenderer {
             }
         }
 
-        // Interior span fill for one row (hatch-aware).
+        // Interior span fill for one row, in runs of equal cloud coverage.
         func fillInterior(row py: Int, from start: Int, to end: Int) {
             guard end > start else { return }
             let rowStart = py * bytesPerRow
-            if !hatch {
+            guard let clouds else {
                 fillRun(base, byteOffset: rowStart + start * 4, pixelCount: end - start, word: fillWord)
                 return
             }
             var px = start
             while px < end {
-                let stripe = (px + py) / hatchStripePeriod
-                let runEnd = min(end, (stripe + 1) * hatchStripePeriod - py)
-                let word = stripe & 1 == 0 ? hatchBrightWord : hatchDarkWord
-                fillRun(base, byteOffset: rowStart + px * 4, pixelCount: runEnd - px, word: word)
+                let level = clouds.level(x: px, y: py)
+                var runEnd = px + 1
+                while runEnd < end, clouds.level(x: runEnd, y: py) == level { runEnd += 1 }
+                fillRun(
+                    base, byteOffset: rowStart + px * 4, pixelCount: runEnd - px, word: cloudWords[level]
+                )
                 px = runEnd
             }
         }

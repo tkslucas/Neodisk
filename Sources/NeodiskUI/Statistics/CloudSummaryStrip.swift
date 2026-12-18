@@ -12,7 +12,7 @@ struct CloudSummaryStrip: View {
     let cloudOnly: Int64
 
     /// Same hue at different intensity, so no colorblind handling is needed; the cloud-only segment also
-    /// wears the dataless hatch.
+    /// wears the dataless stripes.
     private var onThisMacColor: Color { .accentColor }
     private var cloudOnlyColor: Color { .accentColor.opacity(0.3) }
 

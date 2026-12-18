@@ -45,7 +45,7 @@ public struct TreemapCell: Sendable {
     public var isFreeSpace: Bool
     /// `nodeID` is then a synthetic ID that exists in no tree store.
     public var isHiddenSpace: Bool
-    /// The rasterizer hatches it so "not on disk" reads independent of hue, surviving the colorblind palette.
+    /// The rasterizer draws clouds over it so "not on disk" reads independent of hue, surviving the colorblind palette.
     public var isDataless: Bool
 
     public struct AggregateInfo: Equatable, Sendable {

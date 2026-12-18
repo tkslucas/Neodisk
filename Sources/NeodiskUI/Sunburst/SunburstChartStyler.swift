@@ -2,6 +2,7 @@
 
 import SunburstCore
 import SwiftUI
+import TreemapKit
 
 struct SunburstSegmentDrawingStyle {
     let fillBaseColor: Color
@@ -14,63 +15,33 @@ struct SunburstSegmentDrawingStyle {
     }
 }
 
-/// Light and dark bands over the segment's own color, so it reads in any mode and palette (texture, not hue).
-/// One instance per Canvas pass: the stripes are built once and reused for every clipped draw that frame.
-final class SunburstDatalessHatch {
-    /// Band thickness in points; light and dark bands alternate, so the
-    /// full pattern repeats every two bands.
-    private static let bandWidth: CGFloat = 3
-    private static let lightBand = Color.white.opacity(0.13)
-    private static let darkBand = Color.black.opacity(0.13)
-
-    private let size: CGSize
-    private lazy var stripes = Self.stripePaths(in: size)
-
-    init(size: CGSize) {
-        self.size = size
-    }
-
-    /// Hatches the region covered by `path` (typically one arc, or the
-    /// union of every dataless arc in the layer).
-    func draw(over path: Path, in context: GraphicsContext) {
-        var hatched = context
-        hatched.clip(to: path)
-        hatched.stroke(stripes.light, with: .color(Self.lightBand), lineWidth: Self.bandWidth)
-        hatched.stroke(stripes.dark, with: .color(Self.darkBand), lineWidth: Self.bandWidth)
-    }
-
-    /// "/"-direction lines along x + y = c covering `size`, one band apart,
-    /// split by parity into the light and dark stripe sets.
-    private static func stripePaths(in size: CGSize) -> (light: Path, dark: Path) {
-        var light = Path()
-        var dark = Path()
-        var offset: CGFloat = 0
-        var isDark = false
-        let limit = size.width + size.height
-        while offset <= limit {
-            let start = CGPoint(x: max(0, offset - size.height), y: min(offset, size.height))
-            let end = CGPoint(x: min(offset, size.width), y: max(0, offset - size.width))
-            if isDark {
-                dark.move(to: start)
-                dark.addLine(to: end)
-            } else {
-                light.move(to: start)
-                light.addLine(to: end)
-            }
-            offset += bandWidth
-            isDark.toggle()
+/// The treemaps' cloud pattern over cloud-only arcs. It's fixed to the chart, so it runs unbroken across neighbors.
+enum SunburstCloudBrush {
+    private static let backdrop = Color.black.opacity(0.1)
+    private static let cloud = Color.white.opacity(0.38)
+    private static let shape: Path = {
+        let width = CloudPattern.cloudWidth
+        var path = Path()
+        for lobe in CloudPattern.lobes {
+            path.addEllipse(in: CGRect(
+                x: (lobe.x - lobe.radius) * width, y: (lobe.y - lobe.radius) * width,
+                width: 2 * lobe.radius * width, height: 2 * lobe.radius * width
+            ))
         }
-        return (light, dark)
-    }
-}
+        path.addRect(CloudPattern.base.applying(CGAffineTransform(scaleX: width, y: width)))
+        return path
+    }()
 
-/// The same brush the sunburst uses for cloud-only arcs, so every surface strokes the identical texture.
-struct DatalessHatchOverlay: View {
-    var body: some View {
-        Canvas { context, size in
-            SunburstDatalessHatch(size: size)
-                .draw(over: Path(CGRect(origin: .zero, size: size)), in: context)
+    /// Covers `path`: one arc, or every cloud-only arc in the layer at once.
+    static func draw(over path: Path, in context: GraphicsContext) {
+        var clipped = context
+        clipped.clip(to: path)
+        clipped.fill(path, with: .color(backdrop))
+        var clouds = Path()
+        for center in CloudPattern.centers(in: path.boundingRect) {
+            clouds.addPath(shape, transform: CGAffineTransform(translationX: center.x, y: center.y))
         }
+        clipped.fill(clouds, with: .color(cloud))
     }
 }
 
